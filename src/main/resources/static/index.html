@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ონლაინ დაჯავშნა</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2f5;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            max-width: 540px;
+            width: 100%;
+            background: white;
+            padding: 32px;
+            border-radius: 14px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+        }
+        h1 {
+            color: #1e293b;
+            margin-top: 0;
+            margin-bottom: 8px;
+        }
+        .subtitle {
+            color: #64748b;
+            margin-top: 0;
+            margin-bottom: 24px;
+            font-size: 15px;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #334155;
+        }
+        input, select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+        button.submit-btn {
+            width: 100%;
+            padding: 13px;
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 6px;
+        }
+        button.submit-btn:hover {
+            background-color: #1d4ed8;
+        }
+        .success-box {
+            display: none;
+            margin-top: 20px;
+            padding: 14px;
+            border-radius: 8px;
+            background-color: #dcfce7;
+            color: #15803d;
+            font-weight: 600;
+            border: 1px solid #86efac;
+        }
+        .footer-link {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 13px;
+        }
+        .footer-link a {
+            color: #64748b;
+            text-decoration: none;
+        }
+        .footer-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📅 დაჯავშნეთ ვიზიტი</h1>
+    <p class="subtitle">შეავსეთ ფორმა და შეარჩიეთ თქვენთვის სასურველი დრო.</p>
+
+    <form id="bookingForm">
+        <div class="form-group">
+            <label for="customerName">სახელი და გვარი:</label>
+            <input type="text" id="customerName" placeholder="მაგ: გიორგი ბერიძე" required>
+        </div>
+        <div class="form-group">
+            <label for="phoneNumber">ტელეფონის ნომერი:</label>
+            <input type="text" id="phoneNumber" placeholder="მაგ: 555 12 34 56" required>
+        </div>
+        <div class="form-group">
+            <label for="serviceName">სერვისი:</label>
+            <select id="serviceName" required>
+                <option value="კონსულტაცია">კონსულტაცია</option>
+                <option value="სერვისის შეკვეთა">სერვისის შეკვეთა</option>
+                <option value="ტექნიკური დახმარება">ტექნიკური დახმარება</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="bookingDate">სასურველი თარიღი და დრო:</label>
+            <input type="datetime-local" id="bookingDate" required>
+        </div>
+        <button type="submit" class="submit-btn">ჯავშნის გაგზავნა</button>
+    </form>
+
+    <div id="successMessage" class="success-box">
+        ✅ თქვენი ჯავშანი წარმატებით გაიგზავნა! სტატუსია: „მოლოდინში“.
+    </div>
+
+    <div class="footer-link">
+        <a href="/admin.html">ადმინისტრატორის პანელი</a>
+    </div>
+</div>
+
+<script>
+    const API_URL = '/api/bookings';
+
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const newBooking = {
+            customerName: document.getElementById('customerName').value,
+            phoneNumber: document.getElementById('phoneNumber').value,
+            serviceName: document.getElementById('serviceName').value,
+            bookingDate: document.getElementById('bookingDate').value
+        };
+
+        const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newBooking)
+        });
+
+        if (response.ok) {
+            document.getElementById('bookingForm').reset();
+            document.getElementById('successMessage').style.display = 'block';
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ადმინისტრატორის პანელი — ჯავშნები</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2f5;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            max-width: 720px;
+            width: 100%;
+            background: white;
+            padding: 32px;
+            border-radius: 14px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+        }
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 15px;
+        }
+        h1 {
+            color: #1e293b;
+            margin: 0;
+            font-size: 24px;
+        }
+        .back-link {
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .booking-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+        .badge-pending {
+            background-color: #fef3c7;
+            color: #b45309;
+        }
+        .badge-confirmed {
+            background-color: #dcfce7;
+            color: #15803d;
+        }
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+        .confirm-btn {
+            background-color: #16a34a;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .confirm-btn:hover {
+            background-color: #15803d;
+        }
+        .delete-btn {
+            background-color: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .delete-btn:hover {
+            background-color: #dc2626;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-row">
+        <h1>🛠️ ადმინისტრატორის პანელი</h1>
+        <a class="back-link" href="/">← მომხმარებლის გვერდი</a>
+    </div>
+
+    <div id="bookingsContainer">იტვირთება...</div>
+</div>
+
+<script>
+    const API_URL = '/api/bookings';
+
+    async function loadBookings() {
+        const response = await fetch(API_URL);
+        const bookings = await response.json();
+
+        const container = document.getElementById('bookingsContainer');
+        if (bookings.length === 0) {
+            container.innerHTML = '<p style="color: #64748b;">ჯავშნები ჯერ არ არის.</p>';
+            return;
+        }
+
+        container.innerHTML = bookings.map(b => {
+            const isConfirmed = b.status === 'დადასტურებული';
+            const badgeClass = isConfirmed ? 'badge-confirmed' : 'badge-pending';
+            const formattedDate = b.bookingDate ? b.bookingDate.replace('T', ' ') : 'მიუთითებელი';
+
+            return `
+                <div class="booking-card">
+                    <div>
+                        <strong>${b.customerName}</strong> — ${b.serviceName}
+                        <span class="badge ${badgeClass}">${b.status || 'მოლოდინში'}</span><br>
+                        <small style="color: #64748b;">📞 ${b.phoneNumber} | 🕒 ${formattedDate}</small>
+                    </div>
+                    <div class="actions">
+                        ${!isConfirmed ? `<button class="confirm-btn" onclick="confirmBooking(${b.id})">დადასტურება</button>` : ''}
+                        <button class="delete-btn" onclick="deleteBooking(${b.id})">წაშლა</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function confirmBooking(id) {
+        await fetch(`${API_URL}/${id}/confirm`, { method: 'PUT' });
+        loadBookings();
+    }
+
+    async function deleteBooking(id) {
+        await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+        loadBookings();
+    }
+
+    loadBookings();
+</script>
+
+</body>
+</html>
