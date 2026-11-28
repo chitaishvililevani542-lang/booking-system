@@ -2,29 +2,44 @@
 <html lang="ka">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ადმინისტრატორის პანელი — ჯავშნები</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Tahoma, sans-serif;
             background-color: #eef2f5;
             margin: 0;
-            padding: 40px 20px;
+            padding: 20px 14px;
+            min-height: 100dvh;
             display: flex;
             justify-content: center;
+            align-items: flex-start;
         }
         .container {
             max-width: 720px;
             width: 100%;
-            background: white;
-            padding: 32px;
+            background: #ffffff;
+            padding: 24px 18px;
             border-radius: 14px;
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
         }
+        @media (min-width: 600px) {
+            body {
+                padding: 40px 20px;
+            }
+            .container {
+                padding: 32px;
+            }
+        }
         .header-row {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
+            gap: 10px;
             margin-bottom: 20px;
             border-bottom: 2px solid #f1f5f9;
             padding-bottom: 15px;
@@ -32,13 +47,15 @@
         h1 {
             color: #1e293b;
             margin: 0;
-            font-size: 24px;
+            font-size: clamp(20px, 5vw, 24px);
+            line-height: 1.25;
         }
         .back-link {
             color: #2563eb;
             text-decoration: none;
             font-weight: 600;
             font-size: 14px;
+            padding: 6px 4px;
         }
         .back-link:hover {
             text-decoration: underline;
@@ -50,17 +67,29 @@
             border-radius: 10px;
             margin-bottom: 12px;
             display: flex;
-            justify-content: space-between;
-            align-items: center;
+            flex-direction: column;
             gap: 12px;
+        }
+        @media (min-width: 600px) {
+            .booking-card {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+        }
+        .booking-info {
+            min-width: 0;
+            word-break: break-word;
+            line-height: 1.45;
         }
         .badge {
             display: inline-block;
             padding: 3px 9px;
             border-radius: 12px;
             font-size: 12px;
-            font-weight: bold;
-            margin-left: 8px;
+            font-weight: 700;
+            margin-left: 6px;
+            vertical-align: middle;
         }
         .badge-pending {
             background-color: #fef3c7;
@@ -72,28 +101,42 @@
         }
         .actions {
             display: flex;
+            flex-wrap: wrap;
             gap: 8px;
+            width: 100%;
         }
-        .confirm-btn {
-            background-color: #16a34a;
-            color: white;
+        @media (min-width: 600px) {
+            .actions {
+                width: auto;
+                flex-shrink: 0;
+            }
+        }
+        .confirm-btn, .delete-btn {
+            flex: 1 1 auto;
+            min-height: 40px;
             border: none;
             padding: 8px 12px;
             border-radius: 6px;
             cursor: pointer;
             font-weight: 600;
+            font-size: 14px;
+            touch-action: manipulation;
+        }
+        @media (min-width: 600px) {
+            .confirm-btn, .delete-btn {
+                flex: 0 0 auto;
+            }
+        }
+        .confirm-btn {
+            background-color: #16a34a;
+            color: #ffffff;
         }
         .confirm-btn:hover {
             background-color: #15803d;
         }
         .delete-btn {
             background-color: #ef4444;
-            color: white;
-            border: none;
-            padding: 8px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: 600;
+            color: #ffffff;
         }
         .delete-btn:hover {
             background-color: #dc2626;
@@ -115,34 +158,39 @@
     const API_URL = '/api/bookings';
 
     async function loadBookings() {
-        const response = await fetch(API_URL);
-        const bookings = await response.json();
-
         const container = document.getElementById('bookingsContainer');
-        if (bookings.length === 0) {
-            container.innerHTML = '<p style="color: #64748b;">ჯავშნები ჯერ არ არის.</p>';
-            return;
+        try {
+            const response = await fetch(API_URL);
+            if (!response.ok) throw new Error('Failed to load');
+            const bookings = await response.json();
+
+            if (bookings.length === 0) {
+                container.innerHTML = '<p style="color: #64748b;">ჯავშნები ჯერ არ არის.</p>';
+                return;
+            }
+
+            container.innerHTML = bookings.map(b => {
+                const isConfirmed = b.status === 'დადასტურებული';
+                const badgeClass = isConfirmed ? 'badge-confirmed' : 'badge-pending';
+                const formattedDate = b.bookingDate ? b.bookingDate.replace('T', ' ') : 'მიუთითებელი';
+
+                return `
+                    <div class="booking-card">
+                        <div class="booking-info">
+                            <strong>${b.customerName}</strong> — ${b.serviceName}
+                            <span class="badge ${badgeClass}">${b.status || 'მოლოდინში'}</span><br>
+                            <small style="color: #64748b;">📞 ${b.phoneNumber} | 🕒 ${formattedDate}</small>
+                        </div>
+                        <div class="actions">
+                            ${!isConfirmed ? `<button class="confirm-btn" onclick="confirmBooking(${b.id})">დადასტურება</button>` : ''}
+                            <button class="delete-btn" onclick="deleteBooking(${b.id})">წაშლა</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            container.innerHTML = '<p style="color: #b91c1c;">ჯავშნების ჩატვირთვა ვერ მოხერხდა. სცადეთ გვერდის განახლება.</p>';
         }
-
-        container.innerHTML = bookings.map(b => {
-            const isConfirmed = b.status === 'დადასტურებული';
-            const badgeClass = isConfirmed ? 'badge-confirmed' : 'badge-pending';
-            const formattedDate = b.bookingDate ? b.bookingDate.replace('T', ' ') : 'მიუთითებელი';
-
-            return `
-                <div class="booking-card">
-                    <div>
-                        <strong>${b.customerName}</strong> — ${b.serviceName}
-                        <span class="badge ${badgeClass}">${b.status || 'მოლოდინში'}</span><br>
-                        <small style="color: #64748b;">📞 ${b.phoneNumber} | 🕒 ${formattedDate}</small>
-                    </div>
-                    <div class="actions">
-                        ${!isConfirmed ? `<button class="confirm-btn" onclick="confirmBooking(${b.id})">დადასტურება</button>` : ''}
-                        <button class="delete-btn" onclick="deleteBooking(${b.id})">წაშლა</button>
-                    </div>
-                </div>
-            `;
-        }).join('');
     }
 
     async function confirmBooking(id) {
